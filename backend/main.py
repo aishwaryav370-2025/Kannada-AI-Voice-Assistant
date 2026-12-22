@@ -10,10 +10,13 @@ app = FastAPI(title="VaaniAI Backend")
 # Allow React frontend to connect
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 # Database
@@ -76,19 +79,35 @@ def startup():
 
 
 # Request models
+from enum import Enum
+from pydantic import Field
+class ApplicationStatus(str, Enum):
+    PENDING = "Pending"
+    APPROVED = "Approved"
+    REJECTED = "Rejected"
+    NEEDS_REVIEW = "Needs review"
 class NewApplication(BaseModel):
-    id: str
-    applicant: str
-    form_type: str
-    village: str
+    id: str = Field(min_length=1, max_length=50)
+    applicant: str = Field(min_length=2, max_length=100)
+    form_type: str = Field(min_length=2, max_length=100)
+    village: str = Field(min_length=2, max_length=100)
     submitted: str
-    status: str = "Pending"
-    confidence: int = 100
+    status: ApplicationStatus = ApplicationStatus.PENDING
+    confidence: int = Field(default=100, ge=0, le=100)
     language: str = "Kannada"
 
 
+from enum import Enum
+
+class ApplicationStatus(str, Enum):
+    PENDING = "Pending"
+    APPROVED = "Approved"
+    REJECTED = "Rejected"
+    NEEDS_REVIEW = "Needs review"
+
+
 class StatusUpdate(BaseModel):
-    status: str
+    status: ApplicationStatus
 
 
 class TranslationRequest(BaseModel):
@@ -148,7 +167,7 @@ def get_stats():
         "total": total,
         "approved": approved,
         "pending": pending,
-        "needsReview": review
+        "needs_review": review
     }
 
 
